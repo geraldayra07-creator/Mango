@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Rewards | Fidelidad</title>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Simulación de base de datos
+            let database = JSON.parse(localStorage.getItem('pink_db')) || {};
+
+            window.registrarUsuario = function() {
+                const nombre = document.getElementById('reg-name').value.trim();
+                const email = document.getElementById('reg-email').value.trim().toLowerCase();
+
+                if (!nombre || !email) {
+                    alert("Por favor, llena los campos.");
+                    return;
+                }
+
+                if (!database[email]) {
+                    database[email] = { nombre: nombre, visits: 0 };
+                    localStorage.setItem('pink_db', JSON.stringify(database));
+                }
+                abrirTarjeta(email);
+            };
+
+            window.accesoAdmin = function() {
+                const pass = prompt("Clave de Administrador:");
+                if (pass === "1234") {
+                    cambiarPantalla('view-admin');
+                } else {
+                    alert("Clave incorrecta.");
+                }
+            };
+
+            window.sumarPunto = function() {
+                const email = document.getElementById('admin-search').value.trim().toLowerCase();
+                if (database[email]) {
+                    if (database[email].visits < 10) {
+                        database[email].visits++;
+                        localStorage.setItem('pink_db', JSON.stringify(database));
+                        alert("¡Visita sumada a " + database[email].nombre + "!");
+                        document.getElementById('admin-search').value = ""; // Limpiar buscador
+                    } else {
+                        alert("¡Tarjeta ya completada!");
+                    }
+                } else {
+                    alert("Usuario no encontrado.");
+                }
+            };
+
+            window.abrirTarjeta = function(email) {
+                const user = database[email];
+                document.getElementById('user-greeting').innerText = "Hola, " + user.nombre;
+                document.getElementById('count-visitas').innerText = user.visits;
+                
+                const grid = document.getElementById('user-grid');
+                grid.innerHTML = '';
+                for(let i=1; i<=10; i++) {
+                    const punto = document.createElement('div');
+                    // Usamos 'lleno' si i es menor o igual a las visitas
+                    punto.className = 'punto' + (i <= user.visits ? ' lleno' : '');
+                    punto.innerText = i === 10 ? '🎁' : (i <= user.visits ? '✓' : i);
+                    grid.appendChild(punto);
+                }
+                cambiarPantalla('view-user');
+            };
+
+            window.cambiarPantalla = function(id) {
+                document.querySelectorAll('.card').forEach(c => c.style.display = 'none');
+                document.getElementById(id).style.display = 'block';
+            };
+        });
+    </script>
+    <style>
+        :root { --rosa-f: #FFF5F7; --rosa-m: #FFB7C5; --rosa-s: #FF8E9E; --txt: #5D4037; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--rosa-f); color: var(--txt); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        
+        .card { background: white; width: 90%; max-width: 360px; padding: 40px 20px; border-radius: 30px; box-shadow: 0 10px 25px rgba(255,142,158,0.2); text-align: center; display: none; }
+        .active-init { display: block; }
+        
+        h2 { color: var(--rosa-s); margin-bottom: 5px; }
+        p { margin-bottom: 20px; font-size: 0.9em; }
+
+        input { width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #f0f0f0; border-radius: 15px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: var(--rosa-m); }
+
+        button { width: 100%; padding: 15px; background: var(--rosa-s); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: #ff7688; }
+        .btn-secondary { background: none; color: var(--rosa-s); margin-top: 15px; font-size: 0.8em; }
+
+        .grid-puntos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 30px 0; justify-items: center; }
+        .punto { width: 45px; height: 45px; border: 2px dashed var(--rosa-m); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; color: var(--rosa-m); }
+        .punto.lleno { background: var(--rosa-s); color: white; border-style: solid; border-color: var(--rosa-s); }
+    </style>
+</head>
+<body>
+
+    <div id="view-register" class="card active-init">
+        <h2>Pink Rewards</h2>
+        <p>Regístrate para empezar a ganar</p>
+        <input type="text" id="reg-name" placeholder="Tu nombre">
+        <input type="email" id="reg-email" placeholder="Tu correo electrónico">
+        <button onclick="registrarUsuario()">Obtener mi tarjeta</button>
+        <button class="btn-secondary" onclick="accesoAdmin()">Acceso Admin</button>
+    </div>
+
+    <div id="view-user" class="card">
+        <h2 id="user-greeting">Hola</h2>
+        <p>Lleva 10 visitas y recibe un regalo</p>
+        <div id="user-grid" class="grid-puntos"></div>
+        <p>Llevas <span id="count-visitas">0</span> de 10 visitas</p>
+        <button onclick="cambiarPantalla('view-register')">Cerrar sesión</button>
+    </div>
+
+    <div id="view-admin" class="card">
+        <h2>Panel Admin</h2>
+        <p>Ingresa el correo para sumar visita</p>
+        <input type="email" id="admin-search" placeholder="Correo del cliente">
+        <button onclick="sumarPunto()">Sumar Visita (+1)</button>
+        <button class="btn-secondary" onclick="cambiarPantalla('view-register')">Volver al inicio</button>
+    </div>
+
+</body>
+</html>
